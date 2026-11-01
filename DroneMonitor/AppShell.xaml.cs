@@ -14,6 +14,10 @@ namespace DroneMonitor
         public AppShell()
         {
             InitializeComponent();
+#if ANDROID
+            // スマホは横向き専用の画面にする（タイトルバーは出さず、接続ボタンは画面の中に置く）
+            mainContent.ContentTemplate = new DataTemplate(typeof(PhoneMainPage));
+#endif
             SetBleButtonState(false);
 
             // 初期表示時に表示中のページへBleServiceを渡す（既定タブは先頭の Flight）
@@ -31,11 +35,18 @@ namespace DroneMonitor
             {
                 main.SetBleService(_bleService);
             }
+            else if (CurrentPage is PhoneMainPage phone)
+            {
+                phone.SetBleService(_bleService, ToggleConnectionAsync);
+            }
         }
 
-        private async void OnBleConnectClicked(object sender, EventArgs e)
+        private async void OnBleConnectClicked(object sender, EventArgs e) => await ToggleConnectionAsync();
+
+        // 接続していなければ接続し、接続していれば切断する（タイトルバーのボタンとスマホ画面のボタンから呼ぶ）
+        private async Task ToggleConnectionAsync()
         {
-            var btn = (Button)sender;
+            var btn = bleConnectBtn;
             if (!_isConnected)
             {
                 // スキャン中は二重に押せないようにし、状態を表示する

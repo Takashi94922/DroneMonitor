@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:views="clr-namespace:DroneMonitor.Views"
+             x:Class="DroneMonitor.Views.PhoneMainPage"
+             Shell.NavBarIsVisible="False"
+             Shell.TabBarIsVisible="False">
+    <!--
+        スマホ横向きの画面（Android）。縦が狭い（360dp 前後）ので
+        上: 1 行の状態、中: タブの中身、下: タブ（Flight / Monitor / Gains / Log）
+        ロック中（アーム中は自動でロック）はタブを切り替えられない
+    -->
+    <Grid RowDefinitions="Auto,*,Auto" Padding="6,4" RowSpacing="4">
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*" ColumnSpacing="10">
+            <Button x:Name="connectButton" Text="BLE接続" Clicked="OnConnectClicked"
+                    Padding="10,0" HeightRequest="36" FontSize="13" BackgroundColor="Blue" TextColor="White" />
+            <HorizontalStackLayout Grid.Column="1" Spacing="14" VerticalOptions="Center">
+                <Label x:Name="connectionLabel" Text="未接続" FontAttributes="Bold" TextColor="Gray" />
+                <Label x:Name="modeLabel" Text="None" FontAttributes="Bold" />
+                <Label x:Name="droneThrottleLabel" Text="機体 -" />
+                <Label x:Name="failsafeLabel" Text="緊急動作中" FontAttributes="Bold" TextColor="Red" IsVisible="False" />
+                <Label x:Name="rigLabel" Text="" FontAttributes="Bold" TextColor="DarkOrange" IsVisible="False" />
+                <Label x:Name="recLabel" Text="● 記録中" FontAttributes="Bold" TextColor="Red" IsVisible="False" />
+            </HorizontalStackLayout>
+        </Grid>
+
+        <!-- 切り替えても入力内容を失わないよう、全部置いて表示だけ切り替える -->
+        <Grid Grid.Row="1">
+            <views:PhoneFlightView x:Name="flightView" />
+            <Grid x:Name="monitorView" ColumnDefinitions="3*,2*" ColumnSpacing="8" IsVisible="False">
+                <views:ControlDataView x:Name="controlView" />
+                <Grid Grid.Column="1" RowDefinitions="*,Auto" RowSpacing="4">
+                    <GraphicsView x:Name="attitudeGraphics" />
+                    <Label x:Name="loopStatsLabel" Grid.Row="1" Text="制御ループ -" FontSize="12" />
+                </Grid>
+            </Grid>
+            <views:GainView x:Name="gainView" IsVisible="False" />
+            <views:LogView x:Name="logView" IsVisible="False" />
+        </Grid>
+
+        <Grid Grid.Row="2" ColumnDefinitions="*,*,*,*" ColumnSpacing="6">
+            <Button x:Name="flightTabButton" Grid.Column="0" Text="Flight" Clicked="OnTabClicked" HeightRequest="40" Padding="0" />
+            <Button x:Name="monitorTabButton" Grid.Column="1" Text="Monitor" Clicked="OnTabClicked" HeightRequest="40" Padding="0" />
+            <Button x:Name="gainsTabButton" Grid.Column="2" Text="Gains" Clicked="OnTabClicked" HeightRequest="40" Padding="0" />
+            <Button x:Name="logTabButton" Grid.Column="3" Text="Log" Clicked="OnTabClicked" HeightRequest="40" Padding="0" />
+        </Grid>
+    </Grid>
+</ContentPage>

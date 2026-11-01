@@ -5,14 +5,19 @@
     <ScrollView>
         <VerticalStackLayout Padding="12" Spacing="12">
 
-            <!-- ドローンに入っているゲインを読み出して表に入れる -->
+            <!-- ドローンに入っているゲインを読み出して表に入れる。スマホ（CompactMode）では左に小さなタブを出す -->
             <HorizontalStackLayout Spacing="8">
+                <HorizontalStackLayout x:Name="subTabRow" Spacing="4" IsVisible="False">
+                    <Button x:Name="pidSubTab" Text="PID" Clicked="OnSubTabClicked" Padding="12,0" />
+                    <Button x:Name="schedSubTab" Text="切り替え" Clicked="OnSubTabClicked" Padding="12,0" />
+                    <Button x:Name="rigSubTab" Text="台の試験" Clicked="OnSubTabClicked" Padding="12,0" />
+                </HorizontalStackLayout>
                 <Button x:Name="gainReadButton" Text="ドローンから読み込む" Clicked="OnGainReadClicked" />
                 <Label x:Name="gainReadStatusLabel" Text="" VerticalOptions="Center" />
             </HorizontalStackLayout>
 
             <!-- 台の試験（ジンバル台で1軸だけ回す）。回す軸以外の PID ゲインを0にし、「なし」で元に戻す -->
-            <Border Padding="12" Stroke="LightGray" StrokeShape="RoundRectangle 8">
+            <Border x:Name="rigBorder" Padding="12" Stroke="LightGray" StrokeShape="RoundRectangle 8">
                 <VerticalStackLayout Spacing="8">
                     <Label Text="台の試験" FontAttributes="Bold" />
                     <Label Text="ジンバル台で1軸だけ回すときに使います。選んだ軸以外（ヨーを含む）の Kp・Ki・Kd を0にして送り、「なし」に戻すと元の値を送り直します。元の値は切り替えるときにドローンから読み込みます。試験中は0にした軸の値を表で変えないでください。"
@@ -27,7 +32,7 @@
             </Border>
 
             <!-- PID ゲイン（3軸 × P/I/D） -->
-            <Border Padding="12" Stroke="LightGray" StrokeShape="RoundRectangle 8">
+            <Border x:Name="pidBorder" Padding="12" Stroke="LightGray" StrokeShape="RoundRectangle 8">
                 <VerticalStackLayout Spacing="8">
                     <Label Text="PID ゲイン" FontAttributes="Bold" />
                     <Label Text="空欄の項目は送信しません。黄色＝未送信の変更、赤＝数値として読めない入力。薄字はファームウェアの既定値。"
@@ -50,7 +55,7 @@
             </Border>
 
             <!-- スロットルによるゲインの切り替え（舵の効き b ∝ スロットル − b が0のスロットル） -->
-            <Border Padding="12" Stroke="LightGray" StrokeShape="RoundRectangle 8">
+            <Border x:Name="schedBorder" Padding="12" Stroke="LightGray" StrokeShape="RoundRectangle 8">
                 <VerticalStackLayout Spacing="8">
                     <Label Text="スロットルによるゲインの切り替え" FontAttributes="Bold" />
                     <Label Text="選んだ軸の Kp・Ki・Kd に、倍率 (基準 − b0) ÷ (スロットル − b0) を掛けます。上の表のゲインは基準スロットルでの値になります。基準以下では倍率 1（下限 0.2）。b0 は舵の効きが0になるスロットルで、ロールの台試験の当てはめは 7.1%。"
@@ -77,8 +82,8 @@
                 </VerticalStackLayout>
             </Border>
 
-            <!-- KC（状態フィードバック）ゲイン 5×6 -->
-            <Border Padding="12" Stroke="LightGray" StrokeShape="RoundRectangle 8">
+            <!-- KC（状態フィードバック）ゲイン 5×6。スマホでは扱わない -->
+            <Border x:Name="kcBorder" Padding="12" Stroke="LightGray" StrokeShape="RoundRectangle 8">
                 <VerticalStackLayout Spacing="8">
                     <Label Text="KC ゲイン（MIMO）" FontAttributes="Bold" />
                     <Label Text="u = −KC·x + 75。行が出力（Thrust, S1〜S4）、列が状態 x1〜x6（現在のファームウェアは x4=Pitch, x5=Roll のみ使用）。30個すべて入力して送信します。"

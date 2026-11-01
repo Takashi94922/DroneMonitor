@@ -11,6 +11,7 @@ namespace DroneMonitor.Views;
 public partial class LogView : ContentView
 {
     private BleService? _bleService;
+    private string? _lastSavedPath;
 
     private const byte CMD_LOG_START = 23;
     private const byte CMD_LOG_RESEND = 24;
@@ -68,6 +69,10 @@ public partial class LogView : ContentView
         }
         _bleService = bleService;
         _bleService.NotificationReceived += OnNotificationReceived;
+        _bleService.DroneStatusChanged -= OnDroneStatusForPlan;
+        _bleService.DroneStatusChanged += OnDroneStatusForPlan;
+        _bleService.NotificationReceived -= OnGainReadbackForPlan;
+        _bleService.NotificationReceived += OnGainReadbackForPlan;
         if (_bleService.IsConnected)
         {
             _ = _bleService.StartNotificationAsync("Log_Telem");
@@ -324,7 +329,10 @@ public partial class LogView : ContentView
             string path = Path.Combine(LogFolder, name);
             await File.WriteAllTextAsync(path, BuildCsv(), new UTF8Encoding(false));
             savedPathLabel.Text = path;
+            _lastSavedPath = path;
+            shareButton.IsEnabled = true;
             Finish($"保存しました（{_sampleCount} サンプル、{_sampleCount * _periodUs / 1e6:0.##} 秒）", Colors.Green);
+            OnLogSavedForPlan(name);
         }
         catch (Exception ex)
         {
@@ -380,6 +388,31 @@ public partial class LogView : ContentView
             sb.AppendLine();
         }
         return sb.ToString();
+    }
+
+    // 保存した CSV を共有メニューで送る（スマホから PC へ OneDrive などで）
+    private async void OnShareClicked(object? sender, EventArgs e)
+    {
+        if (_lastSavedPath == null || !File.Exists(_lastSavedPath)) return;
+        try
+        {
+            await Share.Default.RequestAsync(new ShareFileRequest
+            {
+                Title = Path.GetFileName(_lastSavedPath),
+                File = new ShareFile(_lastSavedPath, "text/csv"),
+            });
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"共有できませんでした: {ex.Message}", Colors.Red);
+        }
+    }
+
+    // スマホ（横向き）の表示。保存フォルダは開けないので共有だけにする
+    public bool CompactMode
+    {
+        get => !openFolderButton.IsVisible;
+        set => openFolderButton.IsVisible = !value;
     }
 
     private void OnOpenFolderClicked(object? sender, EventArgs e)

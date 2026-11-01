@@ -390,6 +390,39 @@ public partial class GainView : ContentView
         Debug.WriteLine($"PIDゲイン送信: {sent}/{targets.Count}");
     }
 
+    // ---- スマホ（横向き）の表示 ----
+
+    // 縦が狭いので、PID / 切り替え / 台の試験を小さなタブで1つずつ出す。KC はスマホでは扱わない
+    public bool CompactMode
+    {
+        get => subTabRow.IsVisible;
+        set
+        {
+            subTabRow.IsVisible = value;
+            kcBorder.IsVisible = !value;
+            if (value) SelectSubTab(pidSubTab);
+            else rigBorder.IsVisible = pidBorder.IsVisible = schedBorder.IsVisible = true;
+        }
+    }
+
+    private void OnSubTabClicked(object? sender, EventArgs e)
+    {
+        if (sender is Button b) SelectSubTab(b);
+    }
+
+    private void SelectSubTab(Button selected)
+    {
+        pidBorder.IsVisible = selected == pidSubTab;
+        schedBorder.IsVisible = selected == schedSubTab;
+        rigBorder.IsVisible = selected == rigSubTab;
+        foreach (var b in new[] { pidSubTab, schedSubTab, rigSubTab })
+        {
+            bool on = b == selected;
+            b.BackgroundColor = on ? Colors.Blue : Colors.LightGray;
+            b.TextColor = on ? Colors.White : Colors.Black;
+        }
+    }
+
     // ---- スロットルによるゲインの切り替え ----
 
     private void ApplySchedReadback(byte mask, float tRef, float tZero)

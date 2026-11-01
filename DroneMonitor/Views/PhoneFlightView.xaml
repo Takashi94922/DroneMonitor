@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="DroneMonitor.Views.PhoneFlightView">
+    <!--
+        スマホの操縦画面。左: スロットル（縦、離しても残る）とヨー（横、離すと中央）、
+        右: ピッチ・ロールの目標（離すと 0）。上: アーム・ロック・右スティックの使い方
+    -->
+    <Grid RowDefinitions="Auto,*" ColumnDefinitions="*,200,*" RowSpacing="4" ColumnSpacing="8">
+        <GraphicsView x:Name="armGraphics" Grid.Row="0" Grid.Column="0" HeightRequest="44"
+                      StartInteraction="OnArmStart" DragInteraction="OnArmDrag" EndInteraction="OnArmEnd" />
+        <HorizontalStackLayout Grid.Row="0" Grid.Column="1" Spacing="6" HorizontalOptions="Center">
+            <Button x:Name="lockButton" Text="ロック" Clicked="OnLockClicked" HeightRequest="40" Padding="12,0" />
+        </HorizontalStackLayout>
+        <HorizontalStackLayout Grid.Row="0" Grid.Column="2" Spacing="4" HorizontalOptions="End">
+            <Button x:Name="angleModeButton" Text="目標角" Clicked="OnStickModeClicked" HeightRequest="40" Padding="10,0" />
+            <Button x:Name="servoModeButton" Text="サーボ直接" Clicked="OnStickModeClicked" HeightRequest="40" Padding="10,0" />
+        </HorizontalStackLayout>
+
+        <GraphicsView x:Name="leftStick" Grid.Row="1" Grid.Column="0"
+                      StartInteraction="OnLeftStart" DragInteraction="OnLeftDrag" EndInteraction="OnLeftEnd" />
+        <VerticalStackLayout Grid.Row="1" Grid.Column="1" Spacing="2" VerticalOptions="Center">
+            <Label Text="姿勢" FontSize="12" TextColor="Gray" HorizontalOptions="Center" />
+            <Label x:Name="attitudeLabel" Text="P -  R -" FontSize="18" FontAttributes="Bold" HorizontalOptions="Center" />
+            <Label Text="目標" FontSize="12" TextColor="Gray" HorizontalOptions="Center" />
+            <Label x:Name="targetLabel" Text="P -  R -" FontSize="15" HorizontalOptions="Center" />
+            <Label Text="スロットル（指令 / 機体）" FontSize="12" TextColor="Gray" HorizontalOptions="Center" />
+            <Label x:Name="throttleLabel" Text="0% / -" FontSize="20" FontAttributes="Bold" HorizontalOptions="Center" />
+            <Label x:Name="messageLabel" Text="" FontSize="12" TextColor="DarkOrange" HorizontalTextAlignment="Center" />
+        </VerticalStackLayout>
+        <GraphicsView x:Name="rightStick" Grid.Row="1" Grid.Column="2"
+                      StartInteraction="OnRightStart" DragInteraction="OnRightDrag" EndInteraction="OnRightEnd" />
+    </Grid>
+</ContentView>

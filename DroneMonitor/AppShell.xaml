@@ -17,8 +17,8 @@
         </Grid>
     </Shell.TitleView>
 
-    <!-- 画面は MainPage の1枚。Flight / Gains の切り替えは MainPage の中で行う -->
+    <!-- 画面は MainPage の1枚（Android は横向き用の PhoneMainPage）。タブの切り替えはページの中で行う -->
     <TabBar x:Name="MainTabBar">
-        <ShellContent ContentTemplate="{DataTemplate views:MainPage}" />
+        <ShellContent x:Name="mainContent" ContentTemplate="{DataTemplate views:MainPage}" />
     </TabBar>
 </Shell>

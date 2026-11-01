@@ -97,7 +97,16 @@ public class BleService
         if (status != PermissionStatus.Granted)
             status = await Permissions.RequestAsync<Permissions.LocationWhenInUse>();
 
+#if ANDROID
+        // Android 12 以降はスキャン・接続に「付近のデバイス」（BLUETOOTH_SCAN / BLUETOOTH_CONNECT）の許可が要る。
+        // 位置情報だけでは何も見つからない
+        var bt = await Permissions.CheckStatusAsync<Permissions.Bluetooth>();
+        if (bt != PermissionStatus.Granted)
+            bt = await Permissions.RequestAsync<Permissions.Bluetooth>();
+        return status == PermissionStatus.Granted && bt == PermissionStatus.Granted;
+#else
         return status == PermissionStatus.Granted;
+#endif
 
     }
     // 接続処理。状態を Connecting → Connected / Disconnected と通知する
@@ -202,6 +211,15 @@ public class BleService
         }
         catch (OperationCanceledException)
         {
+            return false;
+        }
+        catch (Exception ex)
+        {
+            // 接続のタイムアウト（Android の GATT が ConnectionTimeout で失敗する）などで落とさず、接続失敗として返す
+            Debug.WriteLine($"接続に失敗: {ex.Message}");
+            Device = null;
+            Service = null;
+            Characteristics.Clear();
             return false;
         }
         finally
