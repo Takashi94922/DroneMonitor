@@ -1,7 +1,8 @@
 namespace DroneMonitor.Views;
 
 // 機体の姿勢を 3D の線画で描く（Monitor タブ）。斜め後ろ上から見た図。
-// 機体座標: x 前、y 右、z 下（ピッチは機首上げが +、ロールは右下がりが +）。表示用なので向きの細部は気にしない
+// 描画用の座標: x 前、y 右、z 下（ピッチは機首上げが +、ロールは右下がりが +）。表示用なので向きの細部は気にしない。
+// ファームの機体座標（z が上、ロール = 機体 x、ピッチ = 機体 y）とは別物。届いた PRY の角度をそのまま当てはめている
 public class AttitudeDrawable : IDrawable
 {
     private float _pitch, _roll, _yaw; // [rad]

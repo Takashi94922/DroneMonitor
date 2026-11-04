@@ -22,10 +22,11 @@
             <!-- 姿勢（大きな数字で表示） -->
             <Border Padding="12" Stroke="LightGray" StrokeShape="RoundRectangle 8">
                 <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto">
-                    <Label Grid.Row="0" Grid.ColumnSpan="3" Text="姿勢 [deg]" FontAttributes="Bold" />
-                    <Label Grid.Row="1" Grid.Column="0" Text="Pitch" TextColor="Gray" HorizontalOptions="Center" />
-                    <Label Grid.Row="1" Grid.Column="1" Text="Roll" TextColor="Gray" HorizontalOptions="Center" />
-                    <Label Grid.Row="1" Grid.Column="2" Text="Yaw" TextColor="Gray" HorizontalOptions="Center" />
+                    <!-- 機体座標（右手系、z が上）。IMU 座標との対応: 機体 x = IMU z、機体 y = IMU x、機体 z = IMU y -->
+                    <Label Grid.Row="0" Grid.ColumnSpan="3" Text="姿勢 [deg]　機体座標" FontAttributes="Bold" />
+                    <Label Grid.Row="1" Grid.Column="0" Text="Pitch（機体 y）" TextColor="Gray" FontSize="12" HorizontalOptions="Center" />
+                    <Label Grid.Row="1" Grid.Column="1" Text="Roll（機体 x・台）" TextColor="Gray" FontSize="12" HorizontalOptions="Center" />
+                    <Label Grid.Row="1" Grid.Column="2" Text="Yaw（機体 z・上）" TextColor="Gray" FontSize="12" HorizontalOptions="Center" />
                     <Label x:Name="pitchValueLabel" Grid.Row="2" Grid.Column="0" Text="-" FontSize="28" FontAttributes="Bold" HorizontalOptions="Center" />
                     <Label x:Name="rollValueLabel" Grid.Row="2" Grid.Column="1" Text="-" FontSize="28" FontAttributes="Bold" HorizontalOptions="Center" />
                     <Label x:Name="yawValueLabel" Grid.Row="2" Grid.Column="2" Text="-" FontSize="28" FontAttributes="Bold" HorizontalOptions="Center" />
@@ -35,13 +36,14 @@
             <!-- センサ値（行: Accel / Gyro / Mag、列: X / Y / Z。IMU座標で符号変換・バイアス補正の後）。Gains タブでは ShowSensors="False" で隠す -->
             <Border x:Name="sensorBorder" Padding="12" Stroke="LightGray" StrokeShape="RoundRectangle 8">
                 <Grid x:Name="sensorGrid" ColumnDefinitions="110,*,*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="4">
-                    <Label Grid.Row="0" Grid.ColumnSpan="2" Text="センサ" FontAttributes="Bold" VerticalOptions="Center" />
+                    <Label Grid.Row="0" Grid.ColumnSpan="2" Text="センサ　IMU 座標" FontAttributes="Bold" VerticalOptions="Center" />
                     <!-- ジャイロのバイアス校正（スロットル0・静止中だけドローン側で実行される） -->
                     <Button x:Name="gyroCalibButton" Grid.Row="0" Grid.Column="2" Grid.ColumnSpan="2"
                             Text="ジャイロ校正" Clicked="OnGyroCalibClicked" HorizontalOptions="End" Padding="12,4" />
-                    <Label Grid.Row="1" Grid.Column="1" Text="X" TextColor="Gray" HorizontalOptions="End" />
-                    <Label Grid.Row="1" Grid.Column="2" Text="Y" TextColor="Gray" HorizontalOptions="End" />
-                    <Label Grid.Row="1" Grid.Column="3" Text="Z" TextColor="Gray" HorizontalOptions="End" />
+                    <!-- 列は IMU の軸。ジャイロの各列がどの回転か: X = Pitch、Y = Yaw、Z = Roll。立てたとき重力は Y に出る -->
+                    <Label Grid.Row="1" Grid.Column="1" Text="X（Pitch 軸）" TextColor="Gray" FontSize="12" HorizontalOptions="End" />
+                    <Label Grid.Row="1" Grid.Column="2" Text="Y（Yaw 軸・上）" TextColor="Gray" FontSize="12" HorizontalOptions="End" />
+                    <Label Grid.Row="1" Grid.Column="3" Text="Z（Roll 軸）" TextColor="Gray" FontSize="12" HorizontalOptions="End" />
                     <Label Grid.Row="2" Grid.Column="0" Text="Accel [m/s²]" />
                     <Label Grid.Row="3" Grid.Column="0" Text="Gyro [rad/s]" />
                     <Label Grid.Row="4" Grid.Column="0" Text="Mag [gauss]" />
