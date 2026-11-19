@@ -70,8 +70,8 @@
                         <VerticalStackLayout Spacing="4" Padding="8">
                             <Label Text="Pitch" HorizontalOptions="Center" />
                             <HorizontalStackLayout Spacing="6">
-                                <Stepper x:Name="pitchStepper" Minimum="-30" Maximum="30" Increment="1" Value="-5" />
-                                <Label x:Name="pitchValueLabel" Text="-5°" VerticalOptions="Center" />
+                                <Stepper x:Name="pitchStepper" Minimum="-30" Maximum="30" Increment="1" Value="0" />
+                                <Label x:Name="pitchValueLabel" Text="0°" VerticalOptions="Center" />
                             </HorizontalStackLayout>
                         </VerticalStackLayout>
                         <VerticalStackLayout Spacing="4" Padding="8">
