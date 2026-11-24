@@ -62,15 +62,15 @@
                            FontSize="12" TextColor="Gray" />
                     <HorizontalStackLayout Spacing="16">
                         <HorizontalStackLayout Spacing="2">
-                            <CheckBox x:Name="schedPitchCheck" CheckedChanged="OnSchedInputChanged" />
+                            <CheckBox x:Name="schedPitchCheck" IsChecked="True" CheckedChanged="OnSchedInputChanged" />
                             <Label Text="Pitch" VerticalOptions="Center" />
                         </HorizontalStackLayout>
                         <HorizontalStackLayout Spacing="2">
-                            <CheckBox x:Name="schedRollCheck" CheckedChanged="OnSchedInputChanged" />
+                            <CheckBox x:Name="schedRollCheck" IsChecked="True" CheckedChanged="OnSchedInputChanged" />
                             <Label Text="Roll" VerticalOptions="Center" />
                         </HorizontalStackLayout>
                         <Label Text="基準 [%]" VerticalOptions="Center" />
-                        <Entry x:Name="schedRefEntry" Text="30" Keyboard="Numeric" WidthRequest="70" HorizontalTextAlignment="End" TextChanged="OnSchedInputChanged" />
+                        <Entry x:Name="schedRefEntry" Text="45" Keyboard="Numeric" WidthRequest="70" HorizontalTextAlignment="End" TextChanged="OnSchedInputChanged" />
                         <Label Text="b0 [%]" VerticalOptions="Center" />
                         <Entry x:Name="schedZeroEntry" Text="7.1" Keyboard="Numeric" WidthRequest="70" HorizontalTextAlignment="End" TextChanged="OnSchedInputChanged" />
                     </HorizontalStackLayout>

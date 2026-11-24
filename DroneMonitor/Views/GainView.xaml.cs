@@ -16,8 +16,8 @@ public partial class GainView : ContentView
     // ファームウェア（Motion_control.h）の既定値。入力欄の薄字表示と「既定値で埋める」に使う
     private static readonly float[] PidDefaults =
     {
-        7.2f, 0.0f, 0.54f,   // Pitch P, I, D
-        9.6f, 0.0f, 2.0f,    // Roll  P, I, D
+        41.0f, 33.0f, 10.0f, // Pitch P, I, D（新しいファンガード・45% の台の試験で決めた値）
+        75.0f, 60.0f, 18.0f, // Roll  P, I, D
         0.0f, 0.0f, 0.0f,    // Yaw   P, I, D
     };
     private static readonly float[] KcDefaults =
