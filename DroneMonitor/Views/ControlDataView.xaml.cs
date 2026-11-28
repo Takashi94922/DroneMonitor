@@ -16,6 +16,11 @@ public partial class ControlDataView : ContentView
     private const int GYRO_CALIB_TIMEOUT_MS = 5000;
     private bool _gyroCalibrating;
 
+    // 角度の校正 [26, 0:今の姿勢を 0° に 1:0 に戻す 2:読む]。結果は [26, status, ずれ pitch・roll(float, deg)]
+    private const byte CMD_ANGLE_CALIB = 26;
+    private const int ANGLE_CALIB_TIMEOUT_MS = 4000;
+    private bool _angleCalibrating;
+
     // 制御モード（ファームウェアの ControlMethod）: 0=None, 1=MIMO(KC), 2=PID
     private readonly Dictionary<Button, byte> _modeButtons;
 
@@ -79,6 +84,8 @@ public partial class ControlDataView : ContentView
         // ドローンからの応答（ジャイロ校正の結果など）
         var ok5 = await _bleService.StartNotificationAsync("Command");
         Debug.WriteLine($"Command通知開始: {ok5}");
+        // 角度のずれを読む（古いファームウェアは応答しない）
+        if (ok5) await _bleService.WriteAsync("Command", new byte[] { CMD_ANGLE_CALIB, 2 });
     }
 
     public void SetBleService(BleService bleService)
@@ -119,6 +126,7 @@ public partial class ControlDataView : ContentView
             button.FontAttributes = selected ? FontAttributes.Bold : FontAttributes.None;
         }
         gyroCalibButton.IsEnabled = connected && !_gyroCalibrating;
+        angleCalibButton.IsEnabled = angleClearButton.IsEnabled = connected && !_angleCalibrating;
         if (!connected) droneStateLabel.Text = "";
     }
 
@@ -195,6 +203,74 @@ public partial class ControlDataView : ContentView
         }
     }
 
+    private async void OnAngleCalibClicked(object? sender, EventArgs e)
+    {
+        await SendAngleCalibAsync(0, "角度校正",
+            "機体を水平な台（水準器で確かめる）に置き、静止させてから実行してください。\n" +
+            "今のピッチ・ロールを 0° にし、ドローンに保存します。スロットルが0のときだけ実行されます（約1秒）。",
+            "測定中…（機体を動かさないでください）");
+    }
+
+    private async void OnAngleClearClicked(object? sender, EventArgs e)
+    {
+        await SendAngleCalibAsync(1, "角度を戻す",
+            "角度のずれを 0 に戻します（校正前の状態）。スロットルが0のときだけ実行されます。",
+            "送信中…");
+    }
+
+    private async Task SendAngleCalibAsync(byte request, string title, string message, string waiting)
+    {
+        var page = Application.Current?.MainPage;
+        if (_bleService == null || !_bleService.IsConnected)
+        {
+            if (page != null) await page.DisplayAlert("BLE接続エラー", "BLEが接続されていません。接続を確認してください。", "OK");
+            return;
+        }
+        if (page != null && !await page.DisplayAlert(title, message, "実行", "キャンセル")) return;
+
+        if (!await _bleService.WriteAsync("Command", new byte[] { CMD_ANGLE_CALIB, request }))
+        {
+            angleCalibLabel.Text = "角度の校正コマンドを送れませんでした";
+            angleCalibLabel.TextColor = Colors.OrangeRed;
+            return;
+        }
+        _angleCalibrating = true;
+        angleCalibLabel.Text = waiting;
+        angleCalibLabel.TextColor = Colors.Gray;
+        UpdateModeButtons();
+
+        // 応答が来なければボタンを戻す（古いファームウェアなど）
+        await Task.Delay(ANGLE_CALIB_TIMEOUT_MS);
+        if (_angleCalibrating)
+        {
+            _angleCalibrating = false;
+            angleCalibLabel.Text = "応答がありませんでした（ファームウェアが角度の校正に対応していない可能性）";
+            angleCalibLabel.TextColor = Colors.OrangeRed;
+            UpdateModeButtons();
+        }
+    }
+
+    // 角度の校正の結果・今のずれを表示する
+    private void ShowAngleCalibResult(byte[] data)
+    {
+        _angleCalibrating = false;
+        byte status = data[1];
+        float p = BitConverter.ToSingle(data, 2);
+        float r = BitConverter.ToSingle(data, 6);
+        string ofs = $"角度のずれ Pitch {p:F2}° / Roll {r:F2}°";
+        angleCalibLabel.Text = status switch
+        {
+            0 => $"角度校正完了: {ofs}",
+            1 => $"機体が動いていました（変えていません）: {ofs}",
+            2 => $"スロットルが0でないため実行しませんでした: {ofs}",
+            3 => ofs,
+            4 => $"保存に失敗しました（電源を切ると戻ります）: {ofs}",
+            _ => $"不明な応答 ({status})",
+        };
+        angleCalibLabel.TextColor = status == 0 || status == 3 ? Colors.Gray : Colors.OrangeRed;
+        UpdateModeButtons();
+    }
+
     // ジャイロ校正の結果を表示する
     private void ShowGyroCalibResult(byte[] data)
     {
@@ -255,6 +331,10 @@ public partial class ControlDataView : ContentView
             else if (key == "Command" && data.Length >= 14 && data[0] == CMD_GYRO_CALIB)
             {
                 ShowGyroCalibResult(data);
+            }
+            else if (key == "Command" && data.Length >= 10 && data[0] == CMD_ANGLE_CALIB)
+            {
+                ShowAngleCalibResult(data);
             }
             else if (key == "PRY_Telem" && data.Length >= 12)
             {

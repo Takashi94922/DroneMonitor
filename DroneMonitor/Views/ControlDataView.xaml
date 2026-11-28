@@ -35,11 +35,14 @@
 
             <!-- センサ値（行: Accel / Gyro / Mag、列: X / Y / Z。IMU座標で符号変換・バイアス補正の後）。Gains タブでは ShowSensors="False" で隠す -->
             <Border x:Name="sensorBorder" Padding="12" Stroke="LightGray" StrokeShape="RoundRectangle 8">
-                <Grid x:Name="sensorGrid" ColumnDefinitions="110,*,*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="4">
+                <Grid x:Name="sensorGrid" ColumnDefinitions="110,*,*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="4">
                     <Label Grid.Row="0" Grid.ColumnSpan="2" Text="センサ　IMU 座標" FontAttributes="Bold" VerticalOptions="Center" />
-                    <!-- ジャイロのバイアス校正（スロットル0・静止中だけドローン側で実行される） -->
-                    <Button x:Name="gyroCalibButton" Grid.Row="0" Grid.Column="2" Grid.ColumnSpan="2"
-                            Text="ジャイロ校正" Clicked="OnGyroCalibClicked" HorizontalOptions="End" Padding="12,4" />
+                    <!-- ジャイロのバイアス校正・角度の校正（スロットル0・静止中だけドローン側で実行される） -->
+                    <HorizontalStackLayout Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="3" Spacing="6" HorizontalOptions="End">
+                        <Button x:Name="angleCalibButton" Text="角度校正" Clicked="OnAngleCalibClicked" Padding="12,4" />
+                        <Button x:Name="angleClearButton" Text="角度を戻す" Clicked="OnAngleClearClicked" Padding="12,4" />
+                        <Button x:Name="gyroCalibButton" Text="ジャイロ校正" Clicked="OnGyroCalibClicked" Padding="12,4" />
+                    </HorizontalStackLayout>
                     <!-- 列は IMU の軸。ジャイロの各列がどの回転か: X = Pitch、Y = Yaw、Z = Roll。立てたとき重力は Y に出る -->
                     <Label Grid.Row="1" Grid.Column="1" Text="X（Pitch 軸）" TextColor="Gray" FontSize="12" HorizontalOptions="End" />
                     <Label Grid.Row="1" Grid.Column="2" Text="Y（Yaw 軸・上）" TextColor="Gray" FontSize="12" HorizontalOptions="End" />
@@ -48,6 +51,8 @@
                     <Label Grid.Row="3" Grid.Column="0" Text="Gyro [rad/s]" />
                     <Label Grid.Row="4" Grid.Column="0" Text="Mag [gauss]" />
                     <Label x:Name="gyroCalibLabel" Grid.Row="5" Grid.ColumnSpan="4" Text="" FontSize="13" TextColor="Gray" />
+                    <!-- 角度の 0° のずれ（水平な台で測った IMU の取り付けの傾き。ドローンの NVS に保存） -->
+                    <Label x:Name="angleCalibLabel" Grid.Row="6" Grid.ColumnSpan="4" Text="" FontSize="13" TextColor="Gray" />
                 </Grid>
             </Border>
 
