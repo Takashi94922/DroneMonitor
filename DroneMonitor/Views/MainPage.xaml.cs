@@ -9,6 +9,8 @@
             // 状態バーの TRIP は操縦画面のスロットル処理で実行する
             statusBar.TripRequested += async (s, e) => await homeView.TripAsync();
             homeView.ThrottleChanged += (s, percent) => statusBar.SetThrottle(percent);
+            // ゲームパッドの Y で記録開始（記録画面の秒数・ステップ・メモの設定で始める）
+            homeView.RecordRequested += (s, e) => logView.StartRecording();
             // 台の試験の状態は、状態バーと記録画面（CSVのファイル名・コメント）に知らせる
             gainView.RigModeChanged += (s, rig) =>
             {

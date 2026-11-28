@@ -21,6 +21,8 @@ namespace DroneMonitor.Views
 
         // スロットル指令値[%]が変わったときの通知
         public event EventHandler<byte>? ThrottleChanged;
+        // ゲームパッドのボタンで記録を始めたいとき（MainPage が記録画面へつなぐ）
+        public event EventHandler? RecordRequested;
 
         private readonly Dictionary<Stepper, float> _lastSentPIDValues = new();
         private readonly Dictionary<Stepper, float> _newInputPIDValues = new();
@@ -114,6 +116,7 @@ namespace DroneMonitor.Views
             if (_gamepadHandler != null)
             {
                 _gamepadHandler.DroneType = TypeVert.IsChecked ? 0 : 1;
+                _gamepadHandler.RecordRequested += (s, e) => RecordRequested?.Invoke(this, EventArgs.Empty);
             }
         }
 

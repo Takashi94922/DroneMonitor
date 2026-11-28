@@ -6,6 +6,11 @@ namespace DroneMonitor
     {
         public bool IsControlByPad { get; set; } = false;
         public bool IsThrottleByPad { get; set; } = false;
+        // スティックでピッチ・ロールの目標角を出す（PID のとき）。IsControlByPad（サーボを直接動かす）とは同時に使わない
+        public bool IsTargetByPad { get; set; } = false;
+        // パッドのボタンで記録を始めたいとき（記録画面が受け取る）
+        public event EventHandler? RecordRequested;
+        protected void RequestRecord() => RecordRequested?.Invoke(this, EventArgs.Empty);
         public List<float> U5 { get; protected set; } = new() { 0, 0, 0, 0, 0 };
         public List<float> PID_tar { get; protected set; } = new() { 5, 0, 0 };
 

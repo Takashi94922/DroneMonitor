@@ -97,6 +97,12 @@ public partial class LogView : ContentView
 
     // ---- 記録の開始 ----
 
+    // ゲームパッドのボタンから。記録中（ボタンが押せないとき）は何もしない
+    public void StartRecording()
+    {
+        if (startButton.IsEnabled) OnStartClicked(this, EventArgs.Empty);
+    }
+
     private async void OnStartClicked(object? sender, EventArgs e)
     {
         if (!int.TryParse(secondsEntry.Text?.Trim(), out int seconds) || seconds < 1 || seconds > MaxSeconds)

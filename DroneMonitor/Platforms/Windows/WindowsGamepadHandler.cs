@@ -75,7 +75,27 @@ namespace DroneMonitor.Platforms.Windows
             if (!_lastButtons.HasFlag(GamepadButtons.A) && reading.Buttons.HasFlag(GamepadButtons.A))
             {
                 IsControlByPad = !IsControlByPad;
+                if (IsControlByPad) IsTargetByPad = false;
                 Debug.WriteLine($"Aボタンで切り替え: {IsControlByPad}");
+            }
+            // X: 左スティックで目標角（PID のとき）。基準（トリム）はそのときの目標で、十字ボタンで 1° ずつ動かす
+            if (!_lastButtons.HasFlag(GamepadButtons.X) && reading.Buttons.HasFlag(GamepadButtons.X))
+            {
+                IsTargetByPad = !IsTargetByPad;
+                if (IsTargetByPad) IsControlByPad = false;
+                else
+                {
+                    // 切ったら目標を基準に戻す
+                    steppers[1].Value = PID_tar[0];
+                    steppers[2].Value = PID_tar[1];
+                }
+                Debug.WriteLine($"Xボタンで切り替え: {IsTargetByPad}");
+            }
+            // Y: 記録開始（記録画面の設定で始める）
+            if (!_lastButtons.HasFlag(GamepadButtons.Y) && reading.Buttons.HasFlag(GamepadButtons.Y))
+            {
+                RequestRecord();
+                Debug.WriteLine("Yボタンで記録開始");
             }
             if (!_lastButtons.HasFlag(GamepadButtons.B) && reading.Buttons.HasFlag(GamepadButtons.B))
             {
@@ -85,7 +105,7 @@ namespace DroneMonitor.Platforms.Windows
                 sliders[0].IsEnabled = !IsThrottleByPad;
                 Debug.WriteLine($"Bボタンで切り替え: {IsThrottleByPad}");
             }
-            msgPad.Text = $"GamePad  姿勢: {(IsControlByPad ? "ON" : "OFF")}（Aで切替）  スロットル: {(IsThrottleByPad ? "ON" : "OFF")}（Bで切替）";
+            msgPad.Text = $"GamePad  サーボ: {(IsControlByPad ? "ON" : "OFF")}（A）  目標角: {(IsTargetByPad ? "ON" : "OFF")}（X、基準 P{PID_tar[0]:0} R{PID_tar[1]:0}°）  スロットル: {(IsThrottleByPad ? "ON" : "OFF")}（B）  記録: Y";
 
             // スロットルの制御
             if (IsThrottleByPad)
@@ -126,7 +146,14 @@ namespace DroneMonitor.Platforms.Windows
 
             }
 
-            //十字ボタンでPIDの目標値を変更
+            // 目標角をスティックで出していないときは、画面の目標を基準にする（十字ボタンは今の目標から 1° ずつ）
+            if (!IsTargetByPad)
+            {
+                PID_tar[0] = (float)steppers[1].Value;
+                PID_tar[1] = (float)steppers[2].Value;
+            }
+
+            //十字ボタンでPIDの目標値（スティックで出しているときは基準）を変更
             if (!_lastButtons.HasFlag(GamepadButtons.DPadDown) && reading.Buttons.HasFlag(GamepadButtons.DPadDown))
             {
                 PID_tar[0] = Math.Max(PID_tar[0] - 1, -30);
@@ -149,6 +176,18 @@ namespace DroneMonitor.Platforms.Windows
                 PID_tar[1] = Math.Min(PID_tar[1] + 1, 30);
                 steppers[2].Value = PID_tar[1];
                 Debug.WriteLine($"Roll up");
+            }
+
+            // 左スティック: 基準 ± 15°（倒しきったとき）。離すと基準に戻る。上 = ピッチ +、右 = ロール +（Android と同じ）
+            if (IsTargetByPad)
+            {
+                const float DEAD_ZONE = 0.05f;
+                const float MAX_ANGLE = 15f;
+                float sx = (float)reading.LeftThumbstickX, sy = (float)reading.LeftThumbstickY;
+                if (Math.Abs(sx) < DEAD_ZONE) sx = 0;
+                if (Math.Abs(sy) < DEAD_ZONE) sy = 0;
+                steppers[1].Value = Math.Clamp(PID_tar[0] + sy * MAX_ANGLE, -30, 30);
+                steppers[2].Value = Math.Clamp(PID_tar[1] + sx * MAX_ANGLE, -30, 30);
             }
 
             _lastButtons = reading.Buttons;
