@@ -18,7 +18,7 @@ public partial class GainView : ContentView
     {
         41.0f, 33.0f, 10.0f, // Pitch P, I, D（新しいファンガード・45% の台の試験で決めた値）
         75.0f, 60.0f, 18.0f, // Roll  P, I, D
-        0.0f, 0.0f, 0.0f,    // Yaw   P, I, D
+        0.0f, 0.0f, -15.0f,  // Yaw   P, I, D（D だけ。符号はマイナスで回転を止める）
     };
     private static readonly float[] KcDefaults =
     {
