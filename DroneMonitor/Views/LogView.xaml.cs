@@ -16,14 +16,15 @@ public partial class LogView : ContentView
     private const byte CMD_LOG_START = 23;
     private const byte CMD_LOG_RESEND = 24;
     private const byte PKT_HEADER = 0, PKT_DATA = 1, PKT_END = 2;
-    private const int SampleSize = 46;   // FlightLogSample のバイト数
-    private const int SampleValues = 23; // int16 の個数
+    // FlightLogSample のバイト数。版3から加速度（3個）が付いて 52。古いファームウェアの 46 も読める
+    private const int SampleSizeNoAccel = 46, SampleSizeAccel = 52;
+    private int _sampleSize = SampleSizeAccel; // 受信中の記録のサンプルのバイト数（ヘッダで決まる）
     private const int MaxSeconds = 10;
     private const int MaxResend = 5;
     private static readonly TimeSpan PacketTimeout = TimeSpan.FromSeconds(3);
 
     // スケール（flight_log.h の FLIGHT_LOG_SCALE_*）。列の並びは FlightLogSample と同じ
-    private const double ScalePercent = 100.0, ScaleAngle = 10000.0, ScaleRate = 1000.0;
+    private const double ScalePercent = 100.0, ScaleAngle = 10000.0, ScaleRate = 1000.0, ScaleAccel = 100.0;
     private static readonly (string Name, double Scale)[] Columns =
     {
         ("throttle_pct", ScalePercent),
@@ -34,6 +35,8 @@ public partial class LogView : ContentView
         ("roll_P_pct", ScalePercent), ("roll_I_pct", ScalePercent), ("roll_D_pct", ScalePercent),
         ("yaw_P_pct", ScalePercent), ("yaw_I_pct", ScalePercent), ("yaw_D_pct", ScalePercent),
         ("servo1_pct", ScalePercent), ("servo2_pct", ScalePercent), ("servo3_pct", ScalePercent), ("servo4_pct", ScalePercent),
+        // 版3から。加速度（機体座標 x 前・y・z 上、重力を含む）[m/s^2]
+        ("acc_x_ms2", ScaleAccel), ("acc_y_ms2", ScaleAccel), ("acc_z_ms2", ScaleAccel),
     };
     private static readonly string[] ControlModeNames = { "None", "MIMO", "PID" };
 
@@ -230,11 +233,13 @@ public partial class LogView : ContentView
         {
             case PKT_HEADER:
                 if (data.Length < 8 + 4 * 12) return;
-                if (data[6] != SampleSize)
+                if (data[6] != SampleSizeAccel && data[6] != SampleSizeNoAccel)
                 {
                     Finish($"記録の形式が違います（サンプル {data[6]} バイト）。ファームウェアとモニターを合わせてください", Colors.Red);
                     return;
                 }
+                if (_headerReceived && data[6] != _sampleSize) _headerReceived = false; // 形式が変わったら受け直す
+                _sampleSize = data[6];
                 _periodUs = BitConverter.ToUInt16(data, 2);
                 int count = BitConverter.ToUInt16(data, 4);
                 _controlMode = data[7];
@@ -246,7 +251,7 @@ public partial class LogView : ContentView
                 if (!_headerReceived || count != _sampleCount)
                 {
                     _sampleCount = count;
-                    _data = new byte[count * SampleSize];
+                    _data = new byte[count * _sampleSize];
                     _received = new bool[count];
                     _receivedCount = 0;
                 }
@@ -258,11 +263,11 @@ public partial class LogView : ContentView
                 if (!_headerReceived || data.Length < 4) return;
                 int n = data[1];
                 int first = BitConverter.ToUInt16(data, 2);
-                for (int i = 0; i < n && 4 + (i + 1) * SampleSize <= data.Length; i++)
+                for (int i = 0; i < n && 4 + (i + 1) * _sampleSize <= data.Length; i++)
                 {
                     int index = first + i;
                     if (index >= _sampleCount) break;
-                    Buffer.BlockCopy(data, 4 + i * SampleSize, _data, index * SampleSize, SampleSize);
+                    Buffer.BlockCopy(data, 4 + i * _sampleSize, _data, index * _sampleSize, _sampleSize);
                     if (!_received[index])
                     {
                         _received[index] = true;
@@ -378,15 +383,16 @@ public partial class LogView : ContentView
             sb.AppendLine("# gain_sched: unknown");
         }
 
+        int values = _sampleSize / 2; // int16 の個数（古いファームウェアでは加速度の列がない）
         sb.Append("t_s");
-        foreach (var c in Columns) sb.Append(',').Append(c.Name);
+        foreach (var c in Columns.Take(values)) sb.Append(',').Append(c.Name);
         sb.AppendLine();
 
         for (int i = 0; i < _sampleCount; i++)
         {
             sb.Append((i * _periodUs / 1e6).ToString("0.######", ci));
-            int offset = i * SampleSize;
-            for (int k = 0; k < SampleValues; k++)
+            int offset = i * _sampleSize;
+            for (int k = 0; k < values; k++)
             {
                 short raw = BitConverter.ToInt16(_data, offset + k * 2);
                 sb.Append(',').Append((raw / Columns[k].Scale).ToString("0.######", ci));
